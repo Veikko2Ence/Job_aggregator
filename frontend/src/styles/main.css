@@ -1,0 +1,58 @@
+@import './variables.css';
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+a { color: var(--text); text-decoration: none; }
+a:hover { color: var(--accent); }
+
+.shell {
+  width: min(100% - 2rem, 64rem);
+  margin-inline: auto;
+}
+
+.top {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.top-inner {
+  min-height: 4rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.brand { font-size: 1.25rem; font-weight: 750; color: var(--accent); }
+main { padding-block: 3rem; }
+h1 { margin: 0 0 1.5rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; }
+h2 { margin: 0; font-size: 1.25rem; }
+h2 + p { margin: 0.375rem 0 0; }
+
+.panel {
+  padding: 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.vacancy-list { display: grid; gap: 0.75rem; }
+.muted { color: var(--muted); }
+.pagination { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+
+button {
+  color: var(--canvas);
+  background: var(--accent);
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }

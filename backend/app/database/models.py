@@ -1,0 +1,156 @@
+"""SQLAlchemy Core metadata for the JobAgg MySQL schema."""
+
+import sqlalchemy as sa
+from sqlalchemy.dialects import mysql
+
+metadata = sa.MetaData(
+    naming_convention={
+        "ix": "ix_%(table_name)s_%(column_0_name)s",
+        "uq": "uq_%(table_name)s_%(column_0_name)s",
+        "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    },
+)
+
+
+def table(name: str, *columns: sa.Column) -> sa.Table:
+    return sa.Table(
+        name, metadata, *columns, mysql_engine="InnoDB", mysql_charset="utf8mb4"
+    )
+
+
+def id_column() -> sa.Column:
+    return sa.Column(
+        "id", mysql.BIGINT(unsigned=True), primary_key=True, autoincrement=True
+    )
+
+
+def reference(
+    name: str,
+    target: str,
+    on_delete: str,
+    *,
+    nullable: bool = False,
+    primary_key: bool = False,
+) -> sa.Column:
+    return sa.Column(
+        name,
+        mysql.BIGINT(unsigned=True),
+        sa.ForeignKey(target, ondelete=on_delete),
+        nullable=nullable,
+        primary_key=primary_key,
+        autoincrement=False,
+    )
+
+
+roles = table(
+    "roles",
+    id_column(),
+    sa.Column("name", sa.String(32), nullable=False, unique=True),
+)
+
+users = table(
+    "users",
+    id_column(),
+    sa.Column("email", sa.String(254), nullable=False, unique=True),
+    sa.Column("password_hash", sa.String(255), nullable=False),
+    reference("roles_id", "roles.id", "RESTRICT"),
+)
+
+location = table(
+    "location",
+    id_column(),
+    sa.Column("country", sa.String(120), nullable=False),
+    sa.Column("city", sa.String(120)),
+    sa.Column("region", sa.String(120)),
+)
+
+profiles = table(
+    "profiles",
+    reference("user_id", "users.id", "CASCADE", primary_key=True),
+    sa.Column("name", sa.String(120)),
+    reference("location_id", "location.id", "SET NULL", nullable=True),
+    sa.Column("format_work", sa.String(32)),
+    sa.Column("notification", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("created_profile", sa.DateTime, nullable=False),
+    sa.Column("description", sa.Text),
+)
+
+skills = table(
+    "skills",
+    id_column(),
+    sa.Column("name", sa.String(120), nullable=False, unique=True),
+    sa.Column("slug", sa.String(150), nullable=False, unique=True),
+)
+
+profile_skills = table(
+    "profile_skills",
+    reference("profile_id", "profiles.user_id", "CASCADE", primary_key=True),
+    reference("skills_id", "skills.id", "RESTRICT", primary_key=True),
+)
+
+company = table(
+    "company",
+    id_column(),
+    sa.Column("name", sa.String(255), nullable=False),
+)
+
+parsable_job = table(
+    "Parsable_job",
+    id_column(),
+    sa.Column("name", sa.String(150), nullable=False),
+    sa.Column("url", sa.String(1000), nullable=False),
+    sa.Column("status", sa.String(24)),
+    sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
+    sa.Column("last_parsed", sa.DateTime),
+    sa.Column("created", sa.DateTime, nullable=False),
+)
+
+vacancies = table(
+    "vacancies",
+    id_column(),
+    sa.Column("title", sa.String(255), nullable=False),
+    reference("location_id", "location.id", "SET NULL", nullable=True),
+    reference("company_id", "company.id", "SET NULL", nullable=True),
+    reference("parsable_job_id", "Parsable_job.id", "RESTRICT", nullable=True),
+    sa.Column("salary_min", sa.Numeric(12, 2)),
+    sa.Column("salary_max", sa.Numeric(12, 2)),
+    sa.Column("salary_currency", sa.CHAR(3)),
+    sa.Column("work_format", sa.String(32)),
+    sa.Column("employment_type", sa.String(32)),
+    sa.Column("experience", sa.String(32)),
+    sa.Column("description", sa.Text),
+    sa.Column("requirements", sa.Text),
+    sa.Column("contacts", sa.JSON(none_as_null=True)),
+    sa.Column("fingerprint", sa.CHAR(64), index=True),
+    sa.Column("status", sa.String(24), nullable=False),
+)
+
+vacancy_skills = table(
+    "vacancy_skills",
+    reference("vacancy_id", "vacancies.id", "CASCADE", primary_key=True),
+    reference("skills_id", "skills.id", "RESTRICT", primary_key=True),
+)
+
+favorites = table(
+    "favorites",
+    reference("user_id", "users.id", "CASCADE", primary_key=True),
+    reference("vacancy_id", "vacancies.id", "CASCADE", primary_key=True),
+)
+
+search_history = table(
+    "search_history",
+    id_column(),
+    reference("user_id", "users.id", "CASCADE"),
+    sa.Column("query_text", sa.String(500)),
+    sa.Column("filters", sa.JSON(none_as_null=True), nullable=False),
+    sa.Column("sort_by", sa.String(24), nullable=False),
+)
+
+moderation_log = table(
+    "moderation_log",
+    id_column(),
+    reference("user_id", "users.id", "SET NULL", nullable=True),
+    sa.Column("object_id", mysql.BIGINT(unsigned=True), nullable=False),
+    sa.Column("object_type", sa.String(32), nullable=False),
+    sa.Column("action", sa.String(32), nullable=False),
+)
