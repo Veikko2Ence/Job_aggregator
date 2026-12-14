@@ -1,6 +1,8 @@
 :root {
   color-scheme: dark;
   --canvas: #11131f;
+  --field: #141624;
+  --accent-soft: #f4a7cb;
   --panel: #191b2a;
   --border: #353447;
   --text: #f8f5fa;

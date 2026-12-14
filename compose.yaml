@@ -3,6 +3,7 @@ name: jobagg
 x-backend: &backend
   build: ./backend
   environment:
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
     MYSQL_HOST: db
     MYSQL_DATABASE: ${MYSQL_DATABASE:-jobagg}
     MYSQL_USER: ${MYSQL_USER:-jobagg}

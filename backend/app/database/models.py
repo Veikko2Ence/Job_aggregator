@@ -154,3 +154,14 @@ moderation_log = table(
     sa.Column("object_type", sa.String(32), nullable=False),
     sa.Column("action", sa.String(32), nullable=False),
 )
+
+sessions = table(
+    "sessions",
+    sa.Column("digest", sa.CHAR(64), primary_key=True),
+    reference("user_id", "users.id", "CASCADE"),
+    sa.Column("expires_at", sa.DateTime, nullable=False, index=True),
+)
+vacancies.append_column(sa.Column("hh_id", sa.String(64), unique=True))
+vacancies.append_column(sa.Column("source_url", sa.String(1000)))
+vacancies.append_column(sa.Column("published_at", sa.Date()))
+vacancies.append_column(sa.Column("schedule", sa.String(120)))
