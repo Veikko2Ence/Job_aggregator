@@ -4,7 +4,7 @@ import AppHeader from './components/AppHeader.vue'
 
 <template>
   <AppHeader />
-  <main class="shell" :class="{ 'catalog-shell': ['catalog','vacancy','favorites'].includes($route.name), 'registration-shell': ['login', 'register'].includes($route.name) }">
+  <main class="shell" :class="{ 'catalog-shell': ['catalog','vacancy','favorites','profile'].includes($route.name), 'registration-shell': ['login', 'register'].includes($route.name) }">
     <RouterView :key="$route.path" />
   </main>
 </template>

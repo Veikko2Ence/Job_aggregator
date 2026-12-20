@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, favorites, health, imports, vacancies
+from app.api import auth, favorites, health, imports, profile, vacancies
 
 app = FastAPI(title="JobAgg")
 
@@ -22,6 +22,7 @@ app.include_router(vacancies.router, prefix="/api")
 
 app.include_router(favorites.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(profile.router, prefix="/api")
 app.include_router(imports.router, prefix="/api")
 
 

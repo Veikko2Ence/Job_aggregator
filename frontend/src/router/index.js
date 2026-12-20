@@ -9,7 +9,7 @@ const router = createRouter({
     { path: '/', name: 'catalog', component: CatalogView, meta: { title: 'Каталог вакансий' } },
     { path: '/vacancies/:id', name: 'vacancy', component: () => import('../views/VacancyView.vue'), meta: { title: 'Вакансия' } },
     { path: '/favorites', name: 'favorites', component: () => import('../views/FavoritesView.vue'), meta: { title: 'Избранное' } },
-    { path: '/profile', component: () => import('../views/ProfileView.vue'), meta: { title: 'Профиль' } },
+    { path: '/profile', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { title: 'Профиль' } },
     { path: '/login', name: 'login', component: RegisterView, meta: { title: 'Вход' } },
     { path: '/register', name: 'register', component: RegisterView, meta: { title: 'Регистрация' } },
   ],

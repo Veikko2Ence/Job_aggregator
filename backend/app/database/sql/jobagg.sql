@@ -32,6 +32,8 @@ CREATE TABLE profiles (
     name VARCHAR(120) NULL,
     location_id BIGINT UNSIGNED NULL,
     format_work VARCHAR(32) NULL,
+    desired_position VARCHAR(255) NULL,
+    keywords VARCHAR(500) NULL,
     notification BOOLEAN NOT NULL DEFAULT FALSE,
     created_profile DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     description TEXT NULL,

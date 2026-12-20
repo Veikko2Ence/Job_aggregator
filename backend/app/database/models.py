@@ -70,6 +70,8 @@ profiles = table(
     sa.Column("name", sa.String(120)),
     reference("location_id", "location.id", "SET NULL", nullable=True),
     sa.Column("format_work", sa.String(32)),
+    sa.Column("desired_position", sa.String(255)),
+    sa.Column("keywords", sa.String(500)),
     sa.Column("notification", sa.Boolean, nullable=False, server_default=sa.false()),
     sa.Column("created_profile", sa.DateTime, nullable=False),
     sa.Column("description", sa.Text),
