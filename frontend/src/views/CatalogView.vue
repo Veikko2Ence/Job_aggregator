@@ -3,7 +3,6 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { experience, getFilters, getVacancies } from '../api/vacancies'
 import VacancyCard from '../components/VacancyCard.vue'
-import TrudvsemImport from '../components/TrudvsemImport.vue'
 import { user } from '../api/session'
 
 const route = useRoute(), router = useRouter()
@@ -58,7 +57,6 @@ onMounted(loadOptions)
       <h1>Каталог вакансий</h1>
       <div class="search-row"><input type="search" aria-label="Поиск вакансий" placeholder="Должность, навык или компания" v-model="form.q"><button>Найти</button></div>
     </form>
-    <TrudvsemImport v-if="user?.role === 'admin'" @imported="load(); loadOptions()" />
     <div class="catalog-grid">
       <form class="filters panel" @submit.prevent="apply">
         <header><h2>Фильтры</h2><button type="button" class="reset" @click="reset">Сбросить</button></header>

@@ -76,6 +76,7 @@ CREATE TABLE parsable_job (
     url VARCHAR(1000) NOT NULL,
     status VARCHAR(24) NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
+    config JSON NULL,
     last_parsed DATETIME NULL,
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -154,4 +155,15 @@ CREATE TABLE moderation_log (
     CONSTRAINT fk_moderation_log_users
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE SET NULL
+);
+CREATE TABLE collection_runs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    source_id BIGINT UNSIGNED NOT NULL,
+    started_at DATETIME NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    created INT NOT NULL,
+    updated INT NOT NULL,
+    skipped INT NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    FOREIGN KEY (source_id) REFERENCES parsable_job(id)
 );

@@ -103,6 +103,7 @@ parsable_job = table(
     sa.Column("url", sa.String(1000), nullable=False),
     sa.Column("status", sa.String(24)),
     sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
+    sa.Column("config", sa.JSON()),
     sa.Column("last_parsed", sa.DateTime),
     sa.Column("created", sa.DateTime, nullable=False),
 )
@@ -167,3 +168,15 @@ vacancies.append_column(sa.Column("hh_id", sa.String(64), unique=True))
 vacancies.append_column(sa.Column("source_url", sa.String(1000)))
 vacancies.append_column(sa.Column("published_at", sa.Date()))
 vacancies.append_column(sa.Column("schedule", sa.String(120)))
+
+collection_runs = table(
+    "collection_runs",
+    id_column(),
+    reference("source_id", "Parsable_job.id", "RESTRICT"),
+    sa.Column("started_at", sa.DateTime, nullable=False),
+    sa.Column("status", sa.String(24), nullable=False),
+    sa.Column("created", sa.Integer, nullable=False),
+    sa.Column("updated", sa.Integer, nullable=False),
+    sa.Column("skipped", sa.Integer, nullable=False),
+    sa.Column("message", sa.String(500), nullable=False),
+)

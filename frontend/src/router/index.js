@@ -6,6 +6,8 @@ import RegisterView from '../views/RegisterView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue'), meta: { title: 'Источники' } },
+    { path: '/admin/runs', name: 'runs', component: () => import('../views/AdminView.vue'), meta: { title: 'Журнал сбора' } },
     { path: '/', name: 'catalog', component: CatalogView, meta: { title: 'Каталог вакансий' } },
     { path: '/vacancies/:id', name: 'vacancy', component: () => import('../views/VacancyView.vue'), meta: { title: 'Вакансия' } },
     { path: '/favorites', name: 'favorites', component: () => import('../views/FavoritesView.vue'), meta: { title: 'Избранное' } },
