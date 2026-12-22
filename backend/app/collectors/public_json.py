@@ -28,7 +28,7 @@ def parse_endpoint(url):
         raise ImportFailure("Укажите публичный HTTPS-адрес API без логина и нестандартного порта.") from exc
 
 
-def fetch_json(url):
+def fetch_json(url, *, html=False):
     parts = parse_endpoint(url)
     host = parts.hostname.encode("idna").decode("ascii")
     path = quote(parts.path or "/", safe="/%:@-._~")
@@ -46,7 +46,7 @@ def fetch_json(url):
                 conn.sock = sock
                 try:
                     sock.settimeout(60)
-                    conn.request("GET", path, headers={"Accept": "application/json", "User-Agent": "JobAgg/1.0"})
+                    conn.request("GET", path, headers={"Accept": "text/html" if html else "application/json", "User-Agent": "JobAgg/1.0"})
                     response = conn.getresponse()
                     if response.status != 200:
                         raise ImportFailure(f"Источник ответил HTTP {response.status}. Укажите прямой адрес API.")
@@ -58,7 +58,7 @@ def fetch_json(url):
                             raise ImportFailure("Ответ больше 4 МБ. Уменьшите лимит в URL.")
                         if time.monotonic() > deadline:
                             raise TimeoutError()
-                    return json.loads(data)
+                    return data.decode("utf8") if html else json.loads(data)
                 finally:
                     conn.close()
     except TimeoutError as exc:

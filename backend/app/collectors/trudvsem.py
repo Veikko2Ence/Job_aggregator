@@ -4,10 +4,9 @@ import hashlib
 from urllib.parse import urlsplit
 
 from sqlalchemy import delete, select
-from sqlalchemy.exc import DataError
 from sqlalchemy.dialects.mysql import insert
 
-from app.database.models import company, location, skills, vacancies, vacancy_skills
+from app.database.models import company, location, skills, vacancy_skills
 
 BASE = "https://opendata.trudvsem.ru"
 
@@ -65,26 +64,3 @@ def native_values(conn, item):
                 fingerprint=key, salary_min=item.get("salary_min"), salary_max=item.get("salary_max"),
                 salary_currency="RUB", description=item.get("duty"), requirements=item.get("requirements"),
                 company_id=lookup(conn, company, name=employer["name"][:255]) if employer.get("name") else None)
-
-
-def save(conn, source_id, items, convert):
-    counts = dict(created=0, updated=0, skipped=0)
-    for item in items:
-        try:
-            with conn.begin_nested():
-                values = convert(conn, item)
-                old = conn.scalar(select(vacancies.c.id).where(
-                    vacancies.c.parsable_job_id == source_id,
-                    vacancies.c.fingerprint == values["fingerprint"]))
-                if old:
-                    conn.execute(vacancies.update().where(vacancies.c.id == old).values(**values))
-                    vid = old
-                else:
-                    vid = conn.execute(vacancies.insert().values(
-                        **values, parsable_job_id=source_id, status="active")).lastrowid
-                if "skills" in item:
-                    sync_skills(conn, vid, item["skills"] or [])
-            counts["updated" if old else "created"] += 1
-        except (ValueError, KeyError, TypeError, AttributeError, DataError):
-            counts["skipped"] += 1
-    return counts

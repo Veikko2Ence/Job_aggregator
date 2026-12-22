@@ -34,4 +34,6 @@ onMounted(load)
   </template>
 </template>
 
-<style scoped>.save-detail { margin-top:16px; }</style>
+<style scoped>.save-detail { margin-top:16px; }.detail-grid > *, .detail-hero { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:640px){.detail-grid{grid-template-columns:minmax(0,1fr)}.detail-hero{padding:18px}}
+</style>

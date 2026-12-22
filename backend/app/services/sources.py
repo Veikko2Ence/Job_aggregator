@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 from app.collectors import trudvsem
+from app.collectors.html_jobs import postings
 from app.collectors.public_json import fetch_json, parse_endpoint
 from app.collectors.trudvsem import ImportFailure, lookup
 from app.database.models import company, location
@@ -15,7 +16,7 @@ class Source(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     name: str = Field(min_length=1, max_length=150)
     endpoint: str = Field(min_length=1, max_length=1000)
-    template: Literal["trudvsem", "json"]
+    template: Literal["trudvsem", "json", "html"]
     path: str = Field(default="", max_length=200)
     fields: dict[str, str] = Field(default_factory=dict, max_length=20)
 
@@ -24,7 +25,7 @@ class Source(BaseModel):
         if self.template == "trudvsem":
             if parts.hostname != "opendata.trudvsem.ru" or not parts.path.startswith("/api/v1/vacancies"):
                 raise ImportFailure("Нужен адрес https://opendata.trudvsem.ru/api/v1/vacancies")
-        elif not all(self.fields.get(k) for k in ("id", "title", "url")):
+        elif self.template == "json" and not all(self.fields.get(k) for k in ("id", "title", "url")):
             raise ImportFailure("Укажите пути к ID, названию и ссылке.")
         if any(len(v) > 200 for v in self.fields.values()):
             raise ImportFailure("Слишком длинный путь к полю.")
@@ -48,6 +49,8 @@ def field(obj, path):
 
 def collect(source):
     source.validate_source()
+    if source.template == "html":
+        return postings(fetch_json(source.endpoint, html=True), source.endpoint), generic_values
     body = fetch_json(source.endpoint)
     if source.template == "trudvsem":
         if field(body, "status") not in (200, "200"):
@@ -58,7 +61,7 @@ def collect(source):
     else:
         rows = field(body, source.path) if source.path else body
         if isinstance(rows, list):
-            return [{k: field(row, v) for k, v in source.fields.items()} for row in rows[:100]], generic_values
+            return [dict({k: field(row, v) for k, v in source.fields.items()}, _payload=row) for row in rows[:100]], generic_values
     raise ImportFailure("Массив вакансий не найден. Проверьте путь к списку.")
 
 

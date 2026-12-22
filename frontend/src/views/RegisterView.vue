@@ -3,6 +3,7 @@ import registrationMark from '../assets/jobagg-mark-registration.png'
 import FormField from '../components/FormField.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { profileQuery } from '../api/search'
 import { request, user } from '../api/session'
 
 const route = useRoute()
@@ -26,7 +27,13 @@ async function submit() {
     const body = { email: email.value, password: password.value }
     if (!login.value) Object.assign(body, { password_confirmation: confirmation.value, accepted_terms: accepted.value })
     user.value = await request(login.value ? '/auth/login' : '/auth/register', body)
-    await router.push('/')
+    let query = {}
+    if (login.value && user.value.role === 'applicant') {
+      // A temporary profile outage must not invalidate an otherwise successful login.
+      const profile = await request('/profile').catch(() => null)
+      if (profile) query = profileQuery(profile)
+    }
+    await router.push({path:'/', query})
   } catch (e) {
     error.value = e.message
   } finally {

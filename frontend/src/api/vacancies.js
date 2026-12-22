@@ -15,6 +15,8 @@ export function salary(v) {
 }
 export function experience(value) {
   if (!value) return ''
+  const levels = { no_experience:'Без опыта', '1_to_3_years':'1–3 года', '3_to_6_years':'3–6 лет', '6_plus_years':'6+ лет' }
+  if (Object.hasOwn(levels,value)) return levels[value]
   if (!/^\d+$/.test(value)) return value
   return Number(value) === 0 ? 'Без опыта' : 'Опыт от ' + value + ' г.'
 }

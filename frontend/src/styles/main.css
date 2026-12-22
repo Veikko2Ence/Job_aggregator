@@ -124,3 +124,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .detail-copy h3 { margin-top:28px; }
 .primary-link { display:block; text-align:center; background:var(--accent); color:var(--canvas); border-radius:8px; padding:12px; }
 @media(max-width:760px){.catalog-grid,.detail-grid {grid-template-columns:1fr;} .job {flex-wrap:wrap;} .job-side {width:100%;flex-direction:row;align-items:center;} }
+
+@media(max-width: 760px) {
+  .top-inner { flex-wrap: wrap; gap: 12px; padding-block: 10px; }
+  .auth-actions { gap: 8px; }
+  .header-login { width: auto; }
+  .catalog-hero, .detail-hero { padding: 22px 16px; }
+  .search-row { gap: 8px; }
+  .search-row button { width: auto; }
+  .job-side, .results-bar { flex-wrap: wrap; }
+  .job-side strong, .detail-grid { overflow-wrap: anywhere; }
+  .detail-grid > *, .catalog-grid > *, .vacancy-list > * { min-width: 0; }
+  .results-bar select { max-width: 100%; }
+  .job { gap: 10px; }
+}

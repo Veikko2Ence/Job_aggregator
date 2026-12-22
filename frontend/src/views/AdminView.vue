@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { request, user } from '../api/session'
 
@@ -10,9 +10,10 @@ const endpoint = 'https://opendata.trudvsem.ru/api/v1/vacancies?offset=0&limit=2
 const fields = {
   id:'ID вакансии *', title:'Название *', url:'Ссылка *', company:'Компания', country:'Страна',
   city:'Город', salary_min:'Зарплата от', salary_max:'Зарплата до', currency:'Валюта',
-  description:'Описание', requirements:'Требования', work_format:'Формат работы', date:'Дата публикации'
+  description:'Описание', requirements:'Требования', work_format:'Формат работы', date:'Дата публикации',
+  employer_ref:'ID объявления работодателя', active:'Активна (true/false)'
 }
-const statuses = { success:'Успешно', partial:'Частично', error:'Ошибка' }
+const statuses = { queued:'В очереди', running:'Выполняется', success:'Успешно', partial:'Частично', error:'Ошибка' }
 
 async function refresh() {
   if (journal) runs.value = await request('/admin/collection-runs')
@@ -76,13 +77,39 @@ function toggle(row) {
     await refresh()
   })
 }
-function run(row) {
-  perform('Загружаем вакансии…',async()=>{
-    const result = await request('/admin/collection-runs',{source_id:row.id})
-    message.value = 'Добавлено: '+result.created+'. Обновлено: '+result.updated+'. Пропущено: '+result.skipped+'.'
+function remove(row) {
+  if (!confirm('Удалить источник «'+row.name+'»?')) return
+  perform('Удаляем источник…',async()=>{
+    await request('/admin/sources/'+row.id, undefined, 'DELETE')
     await refresh()
   })
 }
+let timer
+function run(row) {
+  perform('Загружаем вакансии…',async()=>{
+    const accepted = await request('/admin/collection-runs',row ? {source_id:row.id} : {})
+    message.value = 'Запуск №'+accepted.id+' в очереди. Результат появится в журнале сбора.'
+    clearInterval(timer)
+    timer = setInterval(async()=>{
+      if (user.value?.role !== 'admin') return clearInterval(timer)
+      try {
+        const entries = await request('/admin/collection-runs')
+        if (journal) runs.value = entries
+        const result = entries.find(r=>r.id===accepted.id)
+        if (!result) return clearInterval(timer)
+        if (['queued','running'].includes(result.status)) return
+        clearInterval(timer)
+        if (result.status==='error') { message.value=''; error.value=result.message; return }
+        message.value = 'Добавлено: '+result.created+'. Обновлено: '+result.updated+'. Пропущено: '+result.skipped+'.'
+      } catch {
+        clearInterval(timer)
+        error.value = 'Не удалось обновить журнал.'
+      }
+    },4000)
+    await refresh()
+  })
+}
+onUnmounted(()=>clearInterval(timer))
 function setTerm() {
   if (!URL.canParse(draft.value.endpoint)) {
     error.value = 'Сначала укажите корректный адрес API.'
@@ -105,7 +132,10 @@ watch(() => draft.value?.endpoint, address => {
   <section v-else class="admin">
     <header>
       <h1>{{ journal ? 'Журнал сбора' : draft ? (editing ? 'Настройка источника' : 'Новый источник') : 'Источники' }}</h1>
-      <RouterLink v-if="journal" class="primary-link" to="/admin">К источникам</RouterLink>
+      <footer v-if="journal">
+        <button class="link" @click="perform('Обновляем…',refresh)">Обновить</button>
+        <button :disabled="!!busy" @click="run()">Запустить сбор</button>
+      </footer>
       <button v-else-if="!draft" :disabled="!!busy" @click="configure()">+ Добавить источник</button>
     </header>
     <p v-if="busy || error || message" role="status" :class="{error}">{{ busy || error || message }}</p>
@@ -114,7 +144,7 @@ watch(() => draft.value?.endpoint, address => {
         <thead><tr><th>Начало</th><th>Источник</th><th>Результат</th><th>Добавлено</th><th>Обновлено</th><th>Пропущено</th></tr></thead>
         <tbody>
           <tr v-for="r in runs" :key="r.id">
-            <td>{{ new Date(r.started_at).toLocaleString('ru-RU') }}</td><td>{{ r.name }}</td>
+            <td>{{ new Date(r.started_at).toLocaleString('ru-RU') }}</td><td>{{ r.name }}<small v-for="detail in r.results" :key="detail.source_id">{{ detail.name }} · {{ statuses[detail.status] }}</small></td>
             <td><span class="badge" :class="{ok:r.status==='success'}">{{ statuses[r.status] }}</span><small>{{ r.message }}</small></td>
             <td>{{ r.created }}</td><td>{{ r.updated }}</td><td>{{ r.skipped }}</td>
           </tr>
@@ -126,13 +156,14 @@ watch(() => draft.value?.endpoint, address => {
       <fieldset :disabled="!!busy">
         <button v-if="!editing" type="button" class="link" @click="template">Использовать шаблон «Работа России»</button>
         <label>Название площадки<input v-model.trim="draft.name" required maxlength="150" placeholder="Например, Работа России"></label>
+        <label v-if="draft.template!=='trudvsem'">Тип сбора<select v-model="draft.template" :disabled="!!editing"><option value="json">API · JSON</option><option value="html">HTML · JobPosting (JSON-LD)</option></select></label>
         <label>Адрес API · GET<input v-model="draft.endpoint" required type="url" pattern="https://.+" maxlength="1000" :placeholder="endpoint" @input="recognize"></label>
         <small>Публичная ссылка HTTPS без токенов. Один запуск обрабатывает до 100 записей из ответа.</small>
         <template v-if="draft.template==='trudvsem'">
           <p>Поля «Работы России» настроены автоматически. Сохранение обновит существующий источник.</p>
           <label>Поиск в «Работе России»<input v-model="term" placeholder="Например, Python" maxlength="150" @input="setTerm"></label>
         </template>
-        <template v-else>
+        <template v-else-if="draft.template==='json'">
           <label>Путь к массиву вакансий<input v-model.trim="draft.path" maxlength="200" placeholder="Например, results.jobs"></label>
           <small>Для массива в корне оставьте путь пустым. Поля указывайте относительно одной записи, например company.name или locations.0.city. Звёздочкой отмечены обязательные поля.</small>
           <div class="mapping">
@@ -152,11 +183,12 @@ watch(() => draft.value?.endpoint, address => {
           <thead><tr><th>Площадка</th><th>Тип сбора</th><th>Состояние</th><th>Действия</th></tr></thead>
           <tbody><tr v-for="s in sources" :key="s.id">
             <td><b>{{ s.name }}</b><small>{{ s.endpoint }}</small></td>
-            <td>API · GET</td>
+            <td>{{ s.template==='html' ? 'HTML' : 'API · GET' }}</td>
             <td><button class="badge" :class="{ok:s.active}" :disabled="!!busy" @click="toggle(s)">{{ s.active ? 'Включён' : 'Отключён' }}</button></td>
             <td><footer>
               <button class="link" :disabled="!!busy" @click="configure(s)">Настроить</button>
               <button class="link" :disabled="!!busy" @click="check(s)">Проверить</button>
+              <button class="link" :disabled="!!busy" @click="remove(s)">Удалить</button>
               <button :disabled="!!busy || !s.active" @click="run(s)">Импортировать</button>
             </footer></td>
           </tr></tbody>

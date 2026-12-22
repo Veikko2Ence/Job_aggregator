@@ -1,5 +1,5 @@
 from datetime import date
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 
 class VacancyCard(BaseModel):
     is_favorite: bool
@@ -20,6 +20,19 @@ class VacancyCard(BaseModel):
     source_url: str | None
     published_at: date | None
     requirements: str | None
+
+    @computed_field
+    @property
+    def salary(self) -> dict | None:
+        if self.salary_min is None and self.salary_max is None:
+            return None
+        return dict(min=self.salary_min, max=self.salary_max, currency=self.salary_currency)
+
+    @computed_field
+    @property
+    def brief_requirements(self) -> str | None:
+        return self.requirements
+
 
 class VacancyDetail(VacancyCard):
     description: str | None

@@ -180,3 +180,58 @@ collection_runs = table(
     sa.Column("skipped", sa.Integer, nullable=False),
     sa.Column("message", sa.String(500), nullable=False),
 )
+
+vacancy_publications = table(
+    "vacancy_publications", id_column(),
+    reference("vacancy_id", "vacancies.id", "CASCADE"),
+    reference("source_id", "Parsable_job.id", "RESTRICT", nullable=True),
+    sa.Column("external_id", sa.String(255)),
+    sa.Column("original_url", sa.String(1000), nullable=False),
+    sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
+    sa.Column("inactive_since", sa.DateTime),
+    sa.Column("manual", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("employer_ref", sa.String(255)),
+    sa.UniqueConstraint("source_id", "external_id", name="uq_publication_external"),
+)
+
+collection_jobs = table(
+    "collection_jobs", id_column(),
+    sa.Column("source_ids", sa.JSON, nullable=False),
+    sa.Column("pending_key", sa.CHAR(64), unique=True),
+    sa.Column("scheduled", sa.Boolean, nullable=False),
+    sa.Column("status", sa.String(24), nullable=False),
+    sa.Column("queued_at", sa.DateTime, nullable=False),
+    sa.Column("finished_at", sa.DateTime),
+)
+collection_runs.append_column(reference("job_id", "collection_jobs.id", "RESTRICT", nullable=True))
+
+raw_vacancies = table(
+    "raw_vacancies", id_column(),
+    reference("run_id", "collection_runs.id", "CASCADE"),
+    reference("publication_id", "vacancy_publications.id", "SET NULL", nullable=True),
+    sa.Column("payload", sa.JSON),
+    sa.Column("error", sa.String(255)),
+)
+
+for dated in (vacancies, search_history):
+    dated.append_column(sa.Column("created_at", sa.DateTime, nullable=False, server_default=sa.func.now()))
+
+notifications = table(
+    "notifications",
+    id_column(),
+    reference("user_id", "users.id", "CASCADE"),
+    reference("vacancy_id", "vacancies.id", "SET NULL", nullable=True),
+    sa.Column("message", sa.String(512), nullable=False),
+    sa.Column("created_at", sa.DateTime, nullable=False, server_default=sa.func.now()),
+    sa.Column("delivered_at", sa.DateTime),
+    sa.Column("read_at", sa.DateTime),
+    sa.UniqueConstraint("user_id", "vacancy_id", name="uq_notification_recipient"),
+    sa.Index("ix_notification_delivery", "user_id", "delivered_at"),
+)
+
+cleanup_state = table(
+    "cleanup_state",
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=False),
+    sa.Column("last_run", sa.DateTime),
+    sa.Column("removed", sa.Integer, nullable=False, server_default="0"),
+)

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
+import { profileQuery } from '../api/search'
 import { request, user } from '../api/session'
 
 const applicant = computed(() => user.value?.role === 'applicant')
@@ -140,11 +141,16 @@ async function save() {
         </section>
         <section class="panel">
           <h2>Уведомления по профилю</h2>
-          <p class="muted">Настройка сохраняется в профиле. Уведомления пока не отправляются.</p>
+          <p class="muted">Новые подходящие вакансии появятся в разделе <RouterLink to="/notifications">«Уведомления»</RouterLink> не чаще раза в сутки.</p>
           <label class="switch">
             <input v-model="profile.notification_enabled" type="checkbox" role="switch" :disabled="!editing || saving" aria-label="Подборки вакансий">
             {{ profile.notification_enabled ? 'Подборки включены' : 'Подборки выключены' }}
           </label>
+        </section>
+        <section class="panel">
+          <h2>Поиск по профилю</h2>
+          <p class="muted">Открыть каталог с сохранёнными критериями.</p>
+          <RouterLink class="primary-link" :to="{path:'/',query:profileQuery(saved)}">Найти по профилю</RouterLink>
         </section>
       </aside>
     </form>
@@ -176,6 +182,7 @@ label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; min-width: 0
 .actions .secondary { min-width: 120px; background: transparent; border: 1px solid var(--border); color: var(--text); }
 aside { display: grid; gap: 24px; }
 aside .panel { padding: 24px; }
+aside .primary-link { margin-top: 20px; }
 aside h2 { font-size: 19px; }
 aside label { margin-top: 17px; }
 .switch { font-weight: 400; font-size: 14px; }

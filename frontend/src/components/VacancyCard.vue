@@ -14,7 +14,7 @@ defineProps({ vacancy: { type: Object, required: true } })
     <div class="job-body">
       <small>{{ vacancy.company }}</small>
       <h2><RouterLink :to="{ name:'vacancy', params:{id:vacancy.id}, query:detailQuery }">{{ vacancy.title }}</RouterLink></h2>
-      <p class="muted">{{ [vacancy.country, vacancy.city || vacancy.region, vacancy.work_format, experience(vacancy.experience)].filter(Boolean).join(' · ') }}</p>
+      <p class="muted">{{ [vacancy.country, vacancy.city || vacancy.region, vacancy.work_format, vacancy.employment_type, experience(vacancy.experience)].filter(Boolean).join(' · ') }}</p>
       <p class="snippet">{{ vacancy.requirements }}</p>
       <a v-if="vacancy.source_url" class="source" :href="vacancy.source_url" target="_blank" rel="noopener">{{ [vacancy.source_name,dateLabel(vacancy.published_at)].filter(Boolean).join(' · ') }} ↗</a>
     </div>
@@ -24,4 +24,5 @@ defineProps({ vacancy: { type: Object, required: true } })
 
 <style scoped>
 .job-actions { display:flex; align-items:center; gap:12px; }
+@media(max-width:640px){.job-side { flex-wrap:wrap; gap:10px; align-items:start; } .job { padding:15px; } .job-actions { flex-wrap:wrap; }}
 </style>

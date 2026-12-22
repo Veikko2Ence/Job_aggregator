@@ -11,9 +11,9 @@ Money = Annotated[int | None, Query(ge=0)]
 
 @router.get("/vacancies")
 def get_vacancies(page: Annotated[int, Query(ge=1)] = 1, page_size: Annotated[int, Query(ge=1, le=20)] = 20,
-                  q: str = "", city: str = "", country: str = "", region: str = "", work_format: str = "",
+                  q: Annotated[str, Query(max_length=500)] = "", city: str = "", country: str = "", region: str = "", work_format: str = "",
                   employment_type: str = "", experience: str = "", salary_min: Money = None, salary_max: Money = None,
-                  sort: Literal["date", "salary"] = "date", user: dict | None = Depends(optional_user)) -> VacancyPage:
+                  sort: Literal["date", "salary", "relevance", "experience"] = "date", user: dict | None = Depends(optional_user)) -> VacancyPage:
     if salary_min is not None and salary_max is not None and salary_min > salary_max:
         raise HTTPException(422, "Минимальная зарплата выше максимальной.")
     filters = dict(city=city, country=country, region=region, work_format=work_format,
