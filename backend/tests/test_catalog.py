@@ -109,8 +109,11 @@ class Catalog(TestCase):
         self.assertEqual(self.conn.scalars(scores).all(), [3, 2, 1, 0])
 
     def test_M10_all_terms(self):
-        # C7: К3 has Python in the employer name and SQL in requirements.
-        self.assertEqual(self.find(q="PYTHON sql"), [self.a, self.c])
+        # К3 has Python only in the employer name, and SQL only in requirements.
+        self.assertEqual(self.find(q="PYTHON sql"), [self.a])
+        self.assertEqual(self.find(q="LAB python"), [self.c])
+        self.assertEqual(self.find(q="инженер SQL"), [self.c])
+        self.assertCountEqual(self.find(q="Python"), [self.a, self.b, self.c])
         self.assertFalse(self.find(q="Python бухгалтер"))
 
     def test_I05_I06_I07(self):

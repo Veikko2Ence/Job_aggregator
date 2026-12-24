@@ -139,6 +139,27 @@ class Collection(TestCase):
             self.assertEqual(self.c.scalar(select(runs.c.updated).where(runs.c.job_id==next_id,runs.c.source_id==self.b)),2)
             self.assertTrue(any(x['id']==next_id and x['status']=='partial' for x in self.call('GET','collection-runs',200)))
 
+    def test_A10_poll_boundary(self):
+        # Original sequence: polls 1s before the deadline and 4s after it.
+        self.fetch.side_effect = lambda url: self.payload if 'trudvsem' in url else [self.two]
+        start = datetime(2026, 12, 22, 14, 35, 57)
+        first = collection.tick(start)
+        self.assertIsNotNone(first)
+        self.assertIsNone(collection.tick(start + timedelta(days=1, seconds=-7)))
+        second = collection.tick(start + timedelta(days=1, seconds=-1))
+        self.assertIsNotNone(second)
+        self.assertNotEqual(first, second)
+        self.assertIsNone(collection.tick(start + timedelta(days=1, seconds=4)))
+        # Next cycle on the exact threshold, with no duplicate immediately after.
+        last = self.c.scalar(select(jobs.c.queued_at).where(jobs.c.id == second))
+        self.assertIsNotNone(collection.tick(last + collection.SCHEDULE_INTERVAL))
+        self.assertIsNone(collection.tick(last + timedelta(days=1)))
+        dates = self.c.scalars(select(jobs.c.queued_at).where(jobs.c.scheduled).order_by(jobs.c.id)).all()
+        self.assertEqual(len(dates), 3)
+        for previous, current in zip(dates, dates[1:]):
+            self.assertLessEqual(current - previous, timedelta(days=1))
+        self.assertEqual(self.fetch.call_count, 6)
+
     def test_I09(self):
         path = f'sources/{self.b}'
         self.call('PATCH',path,200,{'name':'Renamed'})

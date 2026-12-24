@@ -75,7 +75,7 @@ docker compose exec backend python -m app.services.grant_admin user@example.org
 
 ## Сбор и личные разделы
 
-При первом запуске worker ставит в очередь сбор со всех включённых источников. Следующий плановый сбор назначается через сутки. Для ручного запуска используйте «Источники» или «Журнал сбора». У HTML-источников поддерживается разметка JSON-LD JobPosting. Обычная страница без этой разметки не поддерживается.
+При первом запуске worker ставит в очередь сбор со всех включённых источников. Для соблюдения суточного интервала планировщик допускает следующий сбор за 6 секунд до истечения 24 часов. Он проверяет очередь каждые 5 секунд. При простое или длительной обработке предыдущего задания возможна задержка. Для ручного запуска используйте «Источники» или «Журнал сбора». У HTML-источников поддерживается разметка JSON-LD JobPosting. Обычная страница без этой разметки не поддерживается.
 
 При совпадении ссылки либо идентификатора объявления у одного работодателя несколько публикаций могут вести на одну карточку. Раз в неделю worker удаляет вакансии, у которых все публикации подтверждённо неактивны дольше семи суток. Ручные публикации исключены из очистки. Пропуск записи в ответе источника не подтверждает закрытие.
 
@@ -96,6 +96,33 @@ npm install --prefix frontend --no-save --package-lock=false playwright
 frontend/node_modules/.bin/playwright install chromium
 node frontend/tests/site.cjs
 node frontend/tests/moderation.cjs
+node frontend/tests/mobile.cjs
 ```
 
 После проверки удалите только временный стенд и его тестовую базу командой `docker compose -p jobagg-browser down -v`.
+
+### Дополнительные сценарии
+
+Для каждого набора нужен пустой стенд без worker. Запускайте команды из корня проекта после установки Playwright и удаления предыдущего тестового стенда. Удаление томов ниже относится только к временным базам указанных проектов.
+
+```sh
+# С7 — А15, А16, А21, А22, М10. Для этого запуска нужны ровно четыре вакансии.
+DB_PORT=13389 WEB_PORT=15189 API_PORT=18089 docker compose -p jobagg-browser up -d --build --wait backend frontend
+docker compose -p jobagg-browser exec -T -e JOBAGG_QA=1 backend python -m tests.catalog_seed
+node frontend/tests/catalog.cjs
+docker compose -p jobagg-browser down -v
+
+# А10–А14 — два включённых источника и один выключенный, управляемое время и ответы.
+DB_PORT=13390 WEB_PORT=15190 API_PORT=18090 docker compose -p jobagg-sources up -d --build --wait backend frontend
+node frontend/tests/sources.cjs
+docker compose -p jobagg-sources down -v
+
+# А23, А24, А26 — сроки очистки и уведомления при смене даты в Москве.
+DB_PORT=13391 WEB_PORT=15191 API_PORT=18091 docker compose -p jobagg-retention up -d --build --wait backend frontend
+node frontend/tests/retention.cjs
+docker compose -p jobagg-retention down -v
+```
+
+Д01 и Д02 проверяются в desktop Chromium и в режиме эмуляции Pixel 7. Для проверки перехода из каталога и подробной карточки на внешний сайт запустите `node frontend/tests/source-navigation.cjs` при работающем локальном каталоге на порту 5173. На первой странице требуется доступная вакансия Arbetsförmedlingen. Для «Работы России» задайте `JOBAGG_SOURCE=trudvsem`.
+
+Поиск по нескольким словам требует совпадения всех слов в данных вакансии (название, требования, описание и навыки) либо всех слов в названии работодателя. Например, по запросу «Python SQL» работодатель Python Lab с единственным требованием SQL не попадёт в выдачу, а по запросу «Python» попадёт.

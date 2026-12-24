@@ -14,6 +14,12 @@ from app.services.sources import Source, collect
 from app.services.publications import save
 
 
+# Allow one poll and one second of jitter before the 24-hour upper bound.
+# This applies to an available worker; outages are caught up on the next tick.
+POLL_SECONDS = 5
+SCHEDULE_INTERVAL = timedelta(days=1) - timedelta(seconds=POLL_SECONDS + 1)
+
+
 def utc():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -81,7 +87,7 @@ def tick(now=None, schedule=True):
         try:
             with engine.begin() as conn:
                 last = conn.scalar(select(func.max(jobs.c.queued_at)).where(jobs.c.scheduled))
-                if schedule and (not last or now >= last + timedelta(days=1)):
+                if schedule and (not last or now >= last + SCHEDULE_INTERVAL):
                     try:
                         enqueue(conn, scheduled=True, now=now)
                     except ImportFailure:

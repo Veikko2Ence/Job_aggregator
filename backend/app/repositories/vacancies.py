@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, case, cast, func, or_, select, literal
+from sqlalchemy import Integer, and_, case, cast, func, or_, select, literal
 from app.database.models import favorites, company, location, parsable_job, vacancies, skills, vacancy_skills, vacancy_publications
 
 v = vacancies.c
@@ -67,10 +67,15 @@ def list_active(conn, page, page_size, q, filters, salary_min, salary_max, sort,
         if value:
             stmt = stmt.where(fields[name] == value)
     words = terms(q)
-    for word in words:
-        cols = (v.title, company.c.name, v.requirements, v.description)
-        stmt = stmt.where(or_(*(c.contains(word, autoescape=True) for c in cols),
-                              skill_names.where(skills.c.name.contains(word, autoescape=True)).exists()))
+    if words:
+        # All terms must describe the vacancy, or all must match its employer.
+        content = (v.title, v.requirements, v.description)
+        by_vacancy = and_(*(or_(
+            *(col.contains(word, autoescape=True) for col in content),
+            skill_names.where(skills.c.name.contains(word, autoescape=True)).exists(),
+        ) for word in words))
+        by_employer = and_(*(company.c.name.contains(word, autoescape=True) for word in words))
+        stmt = stmt.where(or_(by_vacancy, by_employer))
     if salary_min is not None or salary_max is not None:
         stmt = stmt.where(v.salary_currency.in_(["RUB", "RUR"]))
     if salary_min is not None:
